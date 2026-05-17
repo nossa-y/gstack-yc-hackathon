@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nocta</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #16140f;
+            --bg-surface: #1e1c17;
+            --bg-raised: #272520;
+            --bg-input: #1e1c17;
+            --border: #2e2b25;
+            --border-subtle: #23211b;
+            --text: #fdfdf8;
+            --text-secondary: #a09a8d;
+            --text-muted: #6b6560;
+            --accent: #fb651e;
+            --accent-hover: #e85a15;
+            --accent-subtle: #fb651e1a;
+            --green: #4ade80;
+            --green-subtle: #4ade801a;
+            --red: #f87171;
+            --red-subtle: #f871711a;
+            --blue: #60a5fa;
+            --blue-subtle: #60a5fa1a;
+            --radius-sm: .25rem;
+            --radius-md: .375rem;
+            --radius-lg: .5rem;
+            --radius-xl: .75rem;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 48px 24px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container { width: 100%; max-width: 560px; }
+
+        /* Header */
+        .header { margin-bottom: 40px; }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 0.875rem;
+            font-weight: 300;
+            color: var(--text-muted);
+        }
+
+        /* Status */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            margin-bottom: 20px;
+            font-size: 0.8125rem;
+            font-weight: 400;
+            color: var(--text-secondary);
+        }
+
+        .dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .dot.recording { background: var(--red); box-shadow: 0 0 8px var(--red); animation: pulse 1.5s ease-in-out infinite; }
+        .dot.analyzing { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse 1.5s ease-in-out infinite; }
+        .dot.executing { background: var(--blue); box-shadow: 0 0 8px var(--blue); animation: pulse 1.5s ease-in-out infinite; }
+        .dot.done { background: var(--green); }
+        .dot.error { background: var(--red); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        button {
+            padding: 9px 20px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            font-family: inherit;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.12s ease;
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+        }
+        button:hover:not(:disabled) {
+            background: var(--bg-raised);
+            color: var(--text);
+            border-color: var(--text-muted);
+        }
+        button:disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+        }
+
+        .btn-start {
+            background: var(--green-subtle);
+            color: var(--green);
+            border-color: transparent;
+        }
+        .btn-start:hover:not(:disabled) {
+            background: var(--green);
+            color: var(--bg);
+            border-color: transparent;
+        }
+
+        .btn-stop {
+            background: var(--red-subtle);
+            color: var(--red);
+            border-color: transparent;
+        }
+        .btn-stop:hover:not(:disabled) {
+            background: var(--red);
+            color: var(--bg);
+            border-color: transparent;
+        }
+
+        .btn-analyze {
+            background: var(--accent-subtle);
+            color: var(--accent);
+            border-color: transparent;
+        }
+        .btn-analyze:hover:not(:disabled) {
+            background: var(--accent);
+            color: var(--bg);
+            border-color: transparent;
+        }
+
+        .btn-execute {
+            background: var(--blue-subtle);
+            color: var(--blue);
+            border-color: transparent;
+        }
+        .btn-execute:hover:not(:disabled) {
+            background: var(--blue);
+            color: var(--bg);
+            border-color: transparent;
+        }
+
+        /* Context input */
+        .context-section { margin-bottom: 24px; display: none; }
+        .context-section.visible { display: block; }
+
+        .context-input {
+            width: 100%;
+            padding: 12px 14px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.8125rem;
+            font-weight: 400;
+            resize: none;
+            height: 68px;
+            line-height: 1.5;
+        }
+        .context-input::placeholder { color: var(--text-muted); }
+        .context-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-subtle);
+        }
+
+        .context-hint {
+            font-size: 0.75rem;
+            font-weight: 300;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        /* Section headers */
+        .section-header {
+            font-size: 0.6875rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 8px;
+        }
+
+        /* Log panel */
+        .log-section { margin-bottom: 24px; display: none; }
+        .log-section.visible { display: block; }
+
+        .log-entries {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 10px 12px;
+            max-height: 280px;
+            overflow-y: auto;
+            font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            line-height: 1.6;
+        }
+
+        .log-entry { padding: 1px 0; }
+        .log-entry .time { color: var(--text-muted); margin-right: 8px; opacity: 0.6; }
+        .log-entry .icon { margin-right: 4px; }
+        .log-entry.info .msg { color: var(--text-secondary); }
+        .log-entry.step .msg { color: var(--accent); }
+        .log-entry.success .msg { color: var(--green); }
+        .log-entry.error .msg { color: var(--red); }
+
+        /* Plan */
+        .plan-section { margin-bottom: 24px; display: none; }
+        .plan-section.visible { display: block; }
+
+        .plan-summary {
+            font-size: 0.875rem;
+            font-weight: 400;
+            color: var(--text);
+            margin-bottom: 10px;
+            padding: 12px 14px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            border-left: 2px solid var(--accent);
+            line-height: 1.5;
+        }
+
+        .plan-steps { list-style: none; padding: 0; }
+        .plan-steps li {
+            padding: 8px 14px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 2px;
+            border-radius: var(--radius-md);
+            font-size: 0.8125rem;
+            font-weight: 400;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+        .plan-steps li:first-child { border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
+        .plan-steps li:last-child { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
+        .plan-steps li::before {
+            content: "\2192\00a0";
+            color: var(--text-muted);
+        }
+
+        .plan-steps li[contenteditable] { cursor: text; }
+        .plan-steps li[contenteditable]:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: var(--bg-raised);
+            color: var(--text);
+        }
+
+        .plan-summary[contenteditable] { cursor: text; }
+        .plan-summary[contenteditable]:focus {
+            outline: none;
+            border-color: var(--accent);
+            color: var(--text);
+        }
+
+        .plan-data {
+            margin-top: 8px;
+            padding: 10px 14px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            white-space: pre-wrap;
+            cursor: text;
+            line-height: 1.6;
+        }
+        .plan-data:focus {
+            outline: none;
+            border-color: var(--accent);
+            color: var(--text);
+        }
+
+        .plan-hint {
+            font-size: 0.6875rem;
+            font-weight: 300;
+            color: var(--text-muted);
+            margin-top: 6px;
+            opacity: 0.7;
+        }
+
+        .btn-cancel {
+            background: transparent;
+            color: var(--text-muted);
+            border-color: var(--border);
+        }
+        .btn-cancel:hover:not(:disabled) {
+            background: var(--red-subtle);
+            color: var(--red);
+            border-color: transparent;
+        }
+
+        /* Research (collapsible) */
+        .research-section { margin-bottom: 24px; display: none; }
+        .research-section.visible { display: block; }
+
+        .research-content {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 12px 14px;
+            max-height: 0;
+            overflow: hidden;
+            font-size: 0.75rem;
+            font-weight: 300;
+            color: var(--text-muted);
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.6;
+            transition: max-height 0.3s ease;
+        }
+        .research-content.expanded {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .toggle {
+            font-size: 0.625rem;
+            font-weight: 400;
+            color: var(--text-muted);
+            cursor: pointer;
+            margin-left: 6px;
+            opacity: 0.7;
+        }
+        .toggle:hover { opacity: 1; color: var(--text-secondary); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Nocta</h1>
+            <p class="subtitle">Record an action. I'll replay it.</p>
+        </div>
+
+        <div class="status-bar">
+            <div class="dot" id="statusDot"></div>
+            <span id="statusText">Ready</span>
+        </div>
+
+        <div class="controls">
+            <button class="btn-start" id="btnStart" onclick="startRecording()">Start</button>
+            <button class="btn-stop" id="btnStop" onclick="stopRecording()" disabled>Stop</button>
+            <button class="btn-analyze" id="btnAnalyze" onclick="analyze()" disabled>Analyze</button>
+            <button class="btn-execute" id="btnExecute" onclick="execute()" disabled>Execute</button>
+            <button class="btn-cancel" id="btnCancel" onclick="cancelAction()" disabled>Cancel</button>
+        </div>
+
+        <div class="context-section" id="contextSection">
+            <textarea class="context-input" id="contextInput"
+                placeholder="Optional: add context (e.g. 'do the same for HR people in France', 'repeat for all leads in my list')"></textarea>
+            <p class="context-hint">What should the agent know? Leave empty to replay exactly as-is.</p>
+        </div>
+
+        <div class="log-section" id="logSection">
+            <div class="section-header">Activity Log</div>
+            <div class="log-entries" id="logEntries"></div>
+        </div>
+
+        <div class="plan-section" id="planSection">
+            <div class="section-header">Understood Action</div>
+            <div class="plan-summary" id="planSummary" contenteditable="true"></div>
+            <ul class="plan-steps" id="planSteps"></ul>
+            <div class="section-header" style="margin-top: 12px;">Data</div>
+            <div class="plan-data" id="planData" contenteditable="true"></div>
+            <p class="plan-hint">Click any field to edit before executing.</p>
+        </div>
+
+        <div class="research-section" id="researchSection">
+            <div class="section-header">
+                Raw Research
+                <span class="toggle" onclick="toggleResearch()">(show)</span>
+            </div>
+            <div class="research-content" id="researchContent"></div>
+        </div>
+    </div>
+
+    <script>
+        let pollInterval = null;
+
+        async function startRecording() {
+            await fetch('/api/start', { method: 'POST' });
+            setStatus('recording', 'Recording... do your thing');
+            btn('Start', true); btn('Stop', false); btn('Analyze', true); btn('Execute', true); btn('Cancel', true);
+            hide('contextSection'); hide('planSection'); hide('researchSection');
+            show('logSection');
+            startPolling();
+        }
+
+        async function stopRecording() {
+            const context = document.getElementById('contextInput').value;
+            await fetch('/api/stop', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ context }),
+            });
+            setStatus('done', 'Stopped. Ready to analyze.');
+            btn('Start', false); btn('Stop', true); btn('Analyze', false);
+            show('contextSection');
+        }
+
+        async function analyze() {
+            setStatus('analyzing', 'Analyzing recording...');
+            btn('Analyze', true); btn('Cancel', false);
+            show('logSection');
+            await fetch('/api/analyze', { method: 'POST' });
+        }
+
+        async function execute() {
+            // Save any edits before executing
+            await saveEdits();
+            setStatus('executing', 'Executing...');
+            btn('Execute', true); btn('Start', true); btn('Cancel', false);
+            await fetch('/api/execute', { method: 'POST' });
+        }
+
+        async function saveEdits() {
+            const summary = document.getElementById('planSummary').textContent.trim();
+            const stepsEls = document.querySelectorAll('#planSteps li');
+            const steps = Array.from(stepsEls).map(li => li.textContent.replace(/^→\s*/, '').trim());
+            let data_used = {};
+            try {
+                data_used = JSON.parse(document.getElementById('planData').textContent.trim());
+            } catch (e) {}
+
+            await fetch('/api/update-plan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ summary, steps, data_used }),
+            });
+        }
+
+        async function cancelAction() {
+            await fetch('/api/cancel', { method: 'POST' });
+            setStatus('done', 'Cancelled.');
+            btn('Start', false); btn('Cancel', true); btn('Execute', true); btn('Analyze', false);
+        }
+
+        function startPolling() {
+            if (pollInterval) clearInterval(pollInterval);
+            pollInterval = setInterval(pollStatus, 1000);
+        }
+
+        async function pollStatus() {
+            const res = await fetch('/api/status');
+            const data = await res.json();
+
+            renderLogs(data.logs || []);
+
+            const phase = data.phase;
+
+            if (phase === 'recording') {
+                setStatus('recording', 'Recording... do your thing');
+            } else if (phase === 'analyzing') {
+                setStatus('analyzing', 'Analyzing recording...');
+            } else if (phase === 'executing') {
+                setStatus('executing', 'Executing...');
+            } else if (phase === 'awaiting_cookies') {
+                setStatus('analyzing', 'Importing cookies... check your browser');
+                btn('Cancel', false);
+            } else if (phase === 'plan_ready') {
+                setStatus('done', 'Plan ready. Edit if needed, then execute.');
+                btn('Analyze', true); btn('Execute', false); btn('Start', false); btn('Cancel', true);
+
+                if (data.plan && !document.getElementById('planSection').classList.contains('visible')) {
+                    document.getElementById('planSummary').textContent = data.plan.summary || '?';
+                    const stepsList = document.getElementById('planSteps');
+                    stepsList.innerHTML = '';
+                    (data.plan.steps || []).forEach(step => {
+                        const li = document.createElement('li');
+                        li.contentEditable = true;
+                        li.textContent = step;
+                        stepsList.appendChild(li);
+                    });
+                    document.getElementById('planData').textContent =
+                        JSON.stringify(data.plan.data_used || {}, null, 2);
+                    show('planSection');
+                }
+
+                if (data.analysis) {
+                    document.getElementById('researchContent').textContent = data.analysis;
+                    show('researchSection');
+                }
+            } else if (phase === 'done') {
+                setStatus('done', 'Done!');
+                btn('Start', false); btn('Execute', true); btn('Cancel', true);
+            } else if (phase === 'error') {
+                setStatus('error', 'Error \u2014 check logs');
+                btn('Start', false); btn('Analyze', false); btn('Execute', true);
+            } else if (phase === 'idle') {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+        }
+
+        function renderLogs(logs) {
+            const el = document.getElementById('logEntries');
+            const wasAtBottom = el.scrollTop >= el.scrollHeight - el.clientHeight - 20;
+            el.innerHTML = '';
+
+            const icons = { info: '\u00b7', step: '\u25b8', success: '\u2713', error: '\u2717' };
+
+            logs.forEach(entry => {
+                const div = document.createElement('div');
+                div.className = 'log-entry ' + (entry.level || 'info');
+                const time = entry.time ? entry.time.split('T')[1]?.slice(0, 8) : '';
+                const icon = icons[entry.level] || '\u00b7';
+                div.innerHTML = `<span class="time">${time}</span><span class="icon">${icon}</span><span class="msg">${entry.message}</span>`;
+                el.appendChild(div);
+            });
+
+            if (wasAtBottom) el.scrollTop = el.scrollHeight;
+        }
+
+        function setStatus(s, text) {
+            document.getElementById('statusDot').className = 'dot ' + s;
+            document.getElementById('statusText').textContent = text;
+        }
+
+        function btn(name, disabled) {
+            document.getElementById('btn' + name).disabled = disabled;
+        }
+
+        function toggleResearch() {
+            const el = document.getElementById('researchContent');
+            const toggle = el.parentElement.querySelector('.toggle');
+            el.classList.toggle('expanded');
+            toggle.textContent = el.classList.contains('expanded') ? '(hide)' : '(show)';
+        }
+
+        function show(id) { document.getElementById(id).classList.add('visible'); }
+        function hide(id) { document.getElementById(id).classList.remove('visible'); }
+    </script>
+</body>
+</html>
